@@ -1,6 +1,41 @@
-# Path Traversal – PortSwigger Solutions
+# Path Traversal – PortSwigger Solutions & Payload Reference
 
-## Apprentice
+## 1. Where to Test
+
+Path traversal vulnerabilities commonly occur in parameters that control which file an application reads, displays, downloads, or processes.
+
+### Common Parameter Types
+
+| Parameter | Example |
+|---|---|
+| `filename` | `?filename=image.png` |
+| `file` | `?file=report.pdf` |
+| `path` | `?path=images/photo.png` |
+| `document` | `?document=invoice.pdf` |
+| `image` | `?image=profile.png` |
+| `download` | `?download=manual.pdf` |
+| `folder` | `?folder=uploads` |
+| `template` | `?template=home.html` |
+| `page` | `?page=about.html` |
+| `attachment` | `?attachment=document.pdf` |
+| `filePath` | `?filePath=images/logo.png` |
+
+### Common Places to Inspect
+
+1. Image loading requests.
+2. File download functionality.
+3. Document preview functionality.
+4. Profile picture uploads and retrieval.
+5. Report generation.
+6. File import/export functionality.
+7. Template or theme selection.
+8. API endpoints that accept filenames or file paths.
+
+**Burp Suite Tip:** Check GET parameters, POST parameters, JSON properties, and relevant HTTP headers. Look for values that appear to identify a file or directory.
+
+---
+
+## 2. Apprentice – PortSwigger Solutions
 
 ### Lab 1: Basic Path Traversal
 
@@ -11,12 +46,12 @@
 
 **Explanation:**
 - `../` moves one directory up.
-- Repeating it navigates outside the intended directory.
+- Repeating it moves outside the intended directory.
 - `/etc/passwd` is the target Linux file.
 
 ---
 
-## Practitioner
+## 3. Practitioner – PortSwigger Solutions
 
 ### Lab 2: Absolute Path
 
@@ -26,8 +61,8 @@
 ```
 
 **Explanation:**
-- Uses the absolute file path instead of a relative path.
-- Attempts to access `/etc/passwd` directly.
+- Uses an absolute file path.
+- Does not require navigating through parent directories.
 
 ### Lab 3: Nested Traversal Sequences
 
@@ -37,9 +72,9 @@
 ```
 
 **Explanation:**
-- Uses `....//` instead of the standard `../`.
+- Uses nested traversal sequences.
 - Can bypass filters that remove `../` only once.
-- After filtering, the remaining sequence can form `../`.
+- After filtering, the remaining characters can form traversal sequences.
 
 ### Lab 4: Double URL Encoding
 
@@ -49,10 +84,10 @@
 ```
 
 **Explanation:**
-- `%252f` is the double-encoded form of `/`.
+- `%252f` represents a double-encoded `/`.
 - First decoding: `%252f` becomes `%2f`.
 - Second decoding: `%2f` becomes `/`.
-- Can bypass filters that inspect the parameter before the second decoding.
+- Can bypass filters that inspect the parameter before complete decoding.
 
 ### Lab 5: Absolute Path with Directory Prefix
 
@@ -63,8 +98,8 @@
 
 **Explanation:**
 - Starts with the expected image directory.
-- Uses `../` to navigate backwards through the directory structure.
-- Eventually reaches `/etc/passwd`.
+- Uses parent-directory navigation.
+- Attempts to escape the image directory and reach `/etc/passwd`.
 
 ### Lab 6: Null Byte Extension Bypass
 
@@ -75,19 +110,80 @@
 
 **Explanation:**
 - `%00` represents a null byte.
-- Historically, some file-handling functions treated the null byte as the end of a filename.
-- This could bypass checks that require a `.png` extension.
-- This technique depends on the underlying language and runtime. Modern environments generally mitigate this behavior.
+- Historically, some file-handling functions treated it as the end of a filename.
+- Could bypass extension checks such as `.png`.
+- Primarily relevant to older vulnerable environments.
 
 ---
 
-## Key Takeaways
+## 4. Additional Payload Reference
 
-1. `../` – Moves one directory up.
-2. Absolute path – Specifies the complete file path.
-3. Nested traversal – Attempts to bypass simple traversal filters.
-4. Double encoding – Attempts to bypass filters through multiple decoding stages.
-5. Directory prefix – Combines a trusted-looking path with traversal sequences.
-6. Null byte – Historically bypassed filename extension restrictions.
+These are useful variations to recognize in authorized testing environments.
 
-**Main Lesson:** Path traversal vulnerabilities occur when applications fail to properly validate and restrict user-controlled file paths.
+### A. Relative Traversal
+
+```text
+../
+../../
+../../../
+../../../../
+../../../../../
+```
+
+### B. Windows Path Traversal
+
+```text
+..\..\..\windows\win.ini
+```
+
+Windows commonly uses backslashes as path separators.
+
+### C. URL-Encoded Traversal
+
+```text
+%2e%2e%2f
+%2e%2e%2f%2e%2e%2f
+```
+
+These represent URL-encoded traversal characters.
+
+### D. Backslash Encoding
+
+```text
+%2e%2e%5c
+%2e%2e%5c%2e%2e%5c
+```
+
+`%5c` represents a backslash.
+
+---
+
+## 5. Testing Checklist
+
+- [ ] Identify parameters that accept filenames.
+- [ ] Inspect image and document requests.
+- [ ] Check GET and POST parameters.
+- [ ] Inspect JSON request properties.
+- [ ] Identify whether the application uses Linux or Windows paths.
+- [ ] Check how the application handles URL encoding.
+- [ ] Observe whether the application normalizes or rejects traversal sequences.
+- [ ] Check whether file extensions are enforced.
+- [ ] Record the vulnerable parameter and the observed response.
+
+---
+
+## 6. Key Takeaways
+
+| Technique | Main Purpose |
+|---|---|
+| Relative path | Navigate outside the intended directory |
+| Absolute path | Specify a complete file path |
+| Nested sequences | Bypass simple traversal filtering |
+| Double encoding | Exploit inconsistent decoding |
+| Directory prefix | Escape an expected directory |
+| Null byte | Exploit legacy filename handling |
+| Windows separators | Test Windows-specific path handling |
+
+**Main Lesson:** Path traversal occurs when an application allows user-controlled input to access files outside its intended directory.
+
+**Testing Tools:** Burp Suite Repeater, Burp Suite Intruder, and browser Developer Tools.
